@@ -1,0 +1,943 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Document Scanner Pro</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<script async src="https://docs.opencv.org/4.8.0/opencv.js" onload="onOpenCvReady()" type="text/javascript"></script>
+<style>
+:root {
+  --ink: #1A1014;
+  --ink2: #4A3040;
+  --ink3: #8A7080;
+  --rose: #C0485C;
+  --rose2: #E8708A;
+  --rose3: #F5B8C4;
+  --rose-bg: #FDF2F4;
+  --gold: #C07030;
+  --sage: #2A6E54;
+  --sage-bg: #EAF5EF;
+  --sky: #1E5FA8;
+  --sky-bg: #EBF3FD;
+  --surface: #FFF;
+  --bg: #F8F4F2;
+  --border: rgba(192, 72, 92, 0.15);
+  --border2: rgba(192, 72, 92, 0.28);
+  --shadow: 0 2px 16px rgba(26, 16, 20, 0.08);
+  --r: 14px;
+  --r2: 22px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--ink); min-height: 100vh; font-size: 15px; }
+
+/* Header */
+header { background: var(--ink); position: sticky; top: 0; z-index: 200; }
+.hi { max-width: 1280px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; padding: 14px 28px; }
+.logo { display: flex; align-items: center; gap: 12px; }
+.logo-icon { width: 36px; height: 36px; background: var(--rose); border-radius: 9px; display: flex; align-items: center; justify-content: center; }
+.logo-icon svg { width: 20px; height: 20px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.logo-text { font-family: 'Playfair Display', serif; font-size: 1.35rem; color: #fff; line-height: 1; }
+.logo-text small { display: block; font-family: 'DM Sans', sans-serif; font-size: 0.58rem; letter-spacing: 3px; color: rgba(255,255,255,0.4); text-transform: uppercase; margin-top: 3px; font-weight: 400; }
+.hpills { display: flex; gap: 8px; }
+.hpill { font-size: 0.6rem; letter-spacing: 1.5px; text-transform: uppercase; font-weight: 500; color: rgba(255,255,255,0.45); background: rgba(255,255,255,0.07); padding: 5px 12px; border-radius: 20px; border: 1px solid rgba(255,255,255,0.1); }
+.hpill.on { color: var(--rose3); background: rgba(192,72,92,0.18); border-color: rgba(192,72,92,0.3); }
+
+/* Hero */
+.hero { background: var(--surface); border-bottom: 1px solid var(--border); padding: 52px 28px 44px; text-align: center; position: relative; overflow: hidden; }
+.hero::before { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse 60% 80% at 50% 0%, rgba(192,72,92,0.06), transparent 70%); pointer-events: none; }
+.eyebrow { font-size: 0.62rem; letter-spacing: 5px; text-transform: uppercase; color: var(--rose); font-weight: 500; margin-bottom: 14px; }
+.hero h1 { font-family: 'Playfair Display', serif; font-size: clamp(2.2rem, 5vw, 3.8rem); font-weight: 600; color: var(--ink); line-height: 1.1; margin-bottom: 14px; }
+.hero h1 em { color: var(--rose); font-style: italic; }
+.hero p { font-size: 0.92rem; color: var(--ink3); line-height: 1.9; max-width: 500px; margin: 0 auto 32px; font-weight: 300; }
+.chips { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.chip { background: var(--bg); border: 1px solid var(--border2); border-radius: 20px; padding: 7px 16px; font-size: 0.72rem; color: var(--ink2); font-weight: 500; display: flex; align-items: center; gap: 7px; }
+.chip-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--rose); flex-shrink: 0; }
+
+/* Main */
+.main { max-width: 1280px; margin: 0 auto; padding: 28px 20px 80px; }
+
+/* Bar / Controls */
+.bar { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r2); padding: 18px 24px; margin-bottom: 18px; display: flex; gap: 18px; align-items: flex-end; flex-wrap: wrap; box-shadow: var(--shadow); }
+.sg { display: flex; flex-direction: column; gap: 7px; min-width: 148px; }
+.sg label { font-size: 0.6rem; letter-spacing: 2.5px; text-transform: uppercase; color: var(--rose); font-weight: 500; }
+.sg select { background: var(--bg); border: 1.5px solid var(--border); border-radius: 10px; padding: 9px 13px; font-family: 'DM Sans', sans-serif; font-size: 0.85rem; color: var(--ink); outline: none; cursor: pointer; appearance: none; transition: border-color .2s; }
+.sg select:focus { border-color: var(--rose); }
+.sl-g { flex: 1; min-width: 170px; display: flex; flex-direction: column; gap: 6px; }
+.sl-lbl { font-size: 0.6rem; letter-spacing: 2.5px; text-transform: uppercase; color: var(--rose); font-weight: 500; display: flex; justify-content: space-between; }
+.sl-lbl span { color: var(--gold); font-family: 'Playfair Display', serif; font-size: 0.85rem; font-style: italic; }
+input[type=range] { width: 100%; accent-color: var(--rose); cursor: pointer; margin-top: 4px; }
+.rot-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.rot-btn { padding: 8px 14px; border-radius: 20px; border: 1.5px solid var(--border2); background: var(--surface); font-size: 0.68rem; letter-spacing: 1px; text-transform: uppercase; font-family: 'DM Sans', sans-serif; font-weight: 600; cursor: pointer; color: var(--ink2); transition: all .2s; }
+.rot-btn:hover { border-color: var(--rose); color: var(--rose); background: var(--rose-bg); }
+
+/* Toolbar */
+.toolbar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 22px; align-items: center; }
+.btn { display: flex; align-items: center; gap: 7px; padding: 11px 20px; border-radius: 30px; border: none; font-size: 0.7rem; letter-spacing: 2px; text-transform: uppercase; font-family: 'DM Sans', sans-serif; font-weight: 600; cursor: pointer; transition: all .2s; }
+.btn:hover:not(:disabled) { transform: translateY(-2px); }
+.btn:disabled { opacity: .38; cursor: not-allowed; }
+.btn-rose { background: var(--rose); color: #fff; box-shadow: 0 4px 16px rgba(192,72,92,.3); }
+.btn-ink { background: var(--ink); color: #fff; box-shadow: 0 4px 16px rgba(26,16,20,.2); }
+.btn-sage { background: var(--sage); color: #fff; }
+.btn-red { background: #B83030; color: #fff; }
+.btn-gold { background: var(--gold); color: #fff; }
+.btn-outline { background: var(--surface); color: var(--ink2); border: 1.5px solid var(--border2); }
+
+/* Panels */
+.panels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 18px; }
+@media(max-width: 860px) { .panels { grid-template-columns: 1fr; } }
+.panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r2); overflow: hidden; box-shadow: var(--shadow); transition: box-shadow .3s; }
+.panel:hover { box-shadow: 0 6px 28px rgba(26,16,20,.12); }
+.ph { background: var(--ink); padding: 12px 18px; display: flex; align-items: center; justify-content: space-between; }
+.ph-lbl { font-size: 0.6rem; letter-spacing: 2.5px; text-transform: uppercase; color: rgba(255,255,255,.6); font-weight: 500; }
+.ph-badge { font-size: 0.58rem; font-weight: 600; letter-spacing: 1px; padding: 3px 10px; border-radius: 10px; background: rgba(255,255,255,.1); color: rgba(255,255,255,.7); }
+.ph-badge.ok { background: rgba(42,110,84,.35); color: #6DDCA8; }
+.ph-badge.warn { background: rgba(192,112,48,.35); color: #EFBB80; }
+.pb { height: 290px; display: flex; align-items: center; justify-content: center; background: var(--rose-bg); position: relative; overflow: hidden; cursor: zoom-in; }
+.pb img, .pb canvas { max-width: 100%; max-height: 100%; object-fit: contain; display: block; transition: transform .3s; }
+.pb:hover img, .pb:hover canvas { transform: scale(1.02); }
+.empty-st { text-align: center; color: var(--rose3); }
+.empty-ico { width: 44px; height: 44px; border-radius: 12px; background: var(--surface); border: 1.5px dashed var(--border2); display: flex; align-items: center; justify-content: center; margin: 0 auto 12px; }
+.empty-ico svg { width: 22px; height: 22px; stroke: var(--rose3); fill: none; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.empty-lbl { font-size: 0.72rem; color: var(--rose3); }
+.pf { padding: 10px 16px; background: var(--surface); border-top: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+.pf-info { font-size: 0.62rem; color: var(--ink3); }
+.pf-dl { font-size: 0.6rem; letter-spacing: 1px; text-transform: uppercase; color: var(--rose); background: transparent; border: 1px solid var(--border2); padding: 5px 12px; border-radius: 10px; cursor: pointer; font-family: 'DM Sans', sans-serif; font-weight: 600; transition: all .2s; }
+.pf-dl:hover { border-color: var(--rose); background: var(--rose-bg); }
+
+/* Progress */
+.prog-wrap { display: none; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r2); padding: 20px 24px; margin-bottom: 18px; box-shadow: var(--shadow); }
+.prog-wrap.show { display: block; }
+.prog-steps { display: flex; margin-bottom: 14px; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); }
+.prog-step { flex: 1; padding: 9px 4px; text-align: center; font-size: 0.58rem; letter-spacing: 1px; text-transform: uppercase; color: var(--ink3); font-weight: 500; border-right: 1px solid var(--border); transition: all .3s; background: var(--bg); }
+.prog-step:last-child { border-right: none; }
+.prog-step.active { background: var(--rose); color: #fff; }
+.prog-step.done { background: var(--sage-bg); color: var(--sage); }
+.prog-track { background: var(--bg); height: 3px; border-radius: 2px; overflow: hidden; margin-bottom: 8px; }
+.prog-bar { height: 100%; background: linear-gradient(to right, var(--rose2), var(--rose)); width: 0%; transition: width .4s; border-radius: 2px; }
+.prog-txt { font-size: 0.75rem; color: var(--ink3); }
+
+/* Stats */
+.stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 18px; }
+@media(max-width: 600px) { .stats-row { grid-template-columns: repeat(2, 1fr); } }
+.stat { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 16px 18px; box-shadow: var(--shadow); }
+.stat-lbl { font-size: 0.58rem; letter-spacing: 2.5px; text-transform: uppercase; color: var(--ink3); margin-bottom: 8px; font-weight: 500; }
+.stat-val { font-family: 'Playfair Display', serif; font-size: 1.5rem; color: var(--ink); line-height: 1; }
+
+/* Download Section */
+.dl-sec { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r2); padding: 26px; margin-bottom: 18px; box-shadow: var(--shadow); }
+.sec-title { font-size: 0.62rem; letter-spacing: 3px; text-transform: uppercase; color: var(--rose); font-weight: 600; margin-bottom: 18px; display: flex; align-items: center; gap: 12px; }
+.sec-title::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+.dl-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
+@media(max-width: 600px) { .dl-grid { grid-template-columns: repeat(2, 1fr); } }
+.dl-card { border: 1.5px solid var(--border); border-radius: var(--r); padding: 18px 12px; text-align: center; cursor: pointer; transition: all .25s; background: var(--bg); }
+.dl-card:hover { border-color: var(--rose); background: var(--rose-bg); transform: translateY(-3px); box-shadow: 0 8px 24px rgba(192,72,92,.12); }
+.dl-ico { width: 40px; height: 40px; border-radius: 10px; margin: 0 auto 10px; display: flex; align-items: center; justify-content: center; }
+.dl-ico svg { width: 22px; height: 22px; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.dl-name { font-size: 0.78rem; font-weight: 600; color: var(--ink); margin-bottom: 3px; }
+.dl-desc { font-size: 0.62rem; color: var(--ink3); }
+.dl-all { width: 100%; padding: 15px; background: var(--ink); color: #fff; border: none; border-radius: 30px; font-size: 0.72rem; letter-spacing: 3px; text-transform: uppercase; font-family: 'DM Sans', sans-serif; font-weight: 600; cursor: pointer; box-shadow: 0 4px 20px rgba(26,16,20,.2); transition: all .3s; margin-top: 4px; }
+.dl-all:hover { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(26,16,20,.3); }
+
+/* Tips & How-to */
+.tips-sec, .howto-sec { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r2); padding: 26px; margin-bottom: 18px; box-shadow: var(--shadow); }
+.tips-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 18px; }
+@media(max-width: 700px) { .tips-grid, .howto-steps { grid-template-columns: repeat(2, 1fr) !important; } }
+.tip { font-size: 0.78rem; color: var(--ink3); line-height: 1.75; display: flex; gap: 10px; align-items: flex-start; }
+.tip-dot { width: 18px; height: 18px; border-radius: 5px; background: var(--rose-bg); border: 1px solid var(--border2); display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 2px; }
+.tip-dot svg { width: 10px; height: 10px; stroke: var(--rose); stroke-width: 2.5; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.howto-steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 24px; }
+.howto-step { text-align: center; padding: 16px 10px; }
+.step-ico { width: 44px; height: 44px; border-radius: 12px; background: var(--rose-bg); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; margin: 0 auto 12px; }
+.step-ico svg { width: 22px; height: 22px; stroke: var(--rose); fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.step-num { font-family: 'Playfair Display', serif; font-size: 2rem; color: var(--rose3); margin-bottom: 8px; line-height: 1; }
+.step-title { font-size: 0.85rem; font-weight: 600; color: var(--ink); margin-bottom: 6px; }
+.step-desc { font-size: 0.72rem; color: var(--ink3); line-height: 1.75; }
+
+/* Toast */
+.toast { position: fixed; bottom: 28px; right: 28px; z-index: 999; background: var(--ink); color: #fff; padding: 12px 22px; border-radius: 20px; font-size: 0.75rem; transform: translateY(60px); opacity: 0; transition: all .35s cubic-bezier(.34,1.56,.64,1); max-width: 300px; box-shadow: 0 8px 28px rgba(26,16,20,.25); }
+.toast.show { transform: translateY(0); opacity: 1; }
+
+/* Lightbox */
+.lightbox { position: fixed; inset: 0; background: rgba(26,16,20,.94); z-index: 500; display: none; align-items: center; justify-content: center; padding: 20px; backdrop-filter: blur(4px); }
+.lightbox.show { display: flex; }
+.lb-img { max-width: 90vw; max-height: 85vh; border-radius: 12px; display: block; box-shadow: 0 24px 80px rgba(0,0,0,.5); }
+.lb-close { position: fixed; top: 20px; right: 24px; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.2); color: #fff; padding: 8px 20px; border-radius: 20px; font-size: 0.7rem; letter-spacing: 2px; cursor: pointer; font-family: 'DM Sans', sans-serif; font-weight: 500; text-transform: uppercase; }
+
+/* Upload zone */
+.upload-zone { border: 2px dashed var(--border2); border-radius: var(--r2); padding: 48px 24px; text-align: center; cursor: pointer; transition: all .25s; background: var(--rose-bg); margin-bottom: 18px; }
+.upload-zone:hover, .upload-zone.drag { border-color: var(--rose); background: #fce8ec; }
+.upload-zone input { display: none; }
+.upload-ico { width: 56px; height: 56px; background: var(--surface); border-radius: 16px; border: 1.5px solid var(--border2); display: flex; align-items: center; justify-content: center; margin: 0 auto 16px; }
+.upload-ico svg { width: 26px; height: 26px; stroke: var(--rose); fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.upload-title { font-family: 'Playfair Display', serif; font-size: 1.1rem; color: var(--ink); margin-bottom: 6px; }
+.upload-sub { font-size: 0.75rem; color: var(--ink3); }
+
+/* BW Toggle */
+.toggle-row { display: flex; align-items: center; gap: 10px; }
+.toggle { width: 42px; height: 24px; background: var(--border2); border-radius: 12px; position: relative; cursor: pointer; transition: background .2s; flex-shrink: 0; }
+.toggle.on { background: var(--rose); }
+.toggle::after { content: ''; position: absolute; width: 18px; height: 18px; background: #fff; border-radius: 50%; top: 3px; left: 3px; transition: left .2s; box-shadow: 0 1px 4px rgba(0,0,0,.2); }
+.toggle.on::after { left: 21px; }
+.toggle-lbl { font-size: 0.75rem; color: var(--ink2); font-weight: 500; }
+
+/* Footer */
+footer { background: var(--ink); padding: 32px 24px; text-align: center; }
+footer .f-logo { font-family: 'Playfair Display', serif; font-size: 1.5rem; color: #fff; margin-bottom: 8px; }
+footer p { font-size: 0.7rem; letter-spacing: 1px; color: rgba(255,255,255,.35); }
+
+/* CV loading overlay */
+#cv-loading { position: fixed; inset: 0; background: var(--ink); z-index: 1000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; }
+#cv-loading p { color: rgba(255,255,255,.5); font-size: 0.8rem; letter-spacing: 2px; text-transform: uppercase; }
+.cv-spinner { width: 36px; height: 36px; border: 3px solid rgba(192,72,92,.3); border-top-color: var(--rose); border-radius: 50%; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+
+<!-- CV Loading overlay -->
+<div id="cv-loading">
+  <div class="cv-spinner"></div>
+  <p>Loading Scanner Engine…</p>
+</div>
+
+<!-- Header -->
+<header>
+  <div class="hi">
+    <div class="logo">
+      <div class="logo-icon">
+        <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14,2 14,8 20,8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10,9 9,9 8,9"/></svg>
+      </div>
+      <div class="logo-text">DocScanner<small>Pro · AI Powered</small></div>
+    </div>
+    <div class="hpills">
+      <span class="hpill on">● Live</span>
+      <span class="hpill">OpenCV 4.8</span>
+      <span class="hpill">Browser Only</span>
+    </div>
+  </div>
+</header>
+
+<!-- Hero -->
+<section class="hero">
+  <div class="eyebrow">Document Scanner Pro</div>
+  <h1>Scan, <em>Straighten</em> &amp; Save</h1>
+  <p>Upload a photo of any document — it will be automatically detected, perspective‑corrected, background‑cleaned, and enhanced right in your browser.</p>
+  <div class="chips">
+    <span class="chip"><span class="chip-dot"></span>Auto Edge Detect</span>
+    <span class="chip"><span class="chip-dot"></span>Perspective Fix</span>
+    <span class="chip"><span class="chip-dot"></span>White Background</span>
+    <span class="chip"><span class="chip-dot"></span>PNG / JPEG / PDF</span>
+    <span class="chip"><span class="chip-dot"></span>100% Offline</span>
+  </div>
+</section>
+
+<div class="main">
+
+  <!-- Upload -->
+  <div class="upload-zone" id="drop-zone" onclick="document.getElementById('file-input').click()">
+    <input type="file" id="file-input" accept="image/*"/>
+    <div class="upload-ico">
+      <svg viewBox="0 0 24 24"><polyline points="16 16 12 12 8 16"/><line x1="12" y1="12" x2="12" y2="21"/><path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"/></svg>
+    </div>
+    <div class="upload-title">Drop image here or click to browse</div>
+    <div class="upload-sub">JPG, PNG, BMP — any document photo</div>
+  </div>
+
+  <!-- Controls bar -->
+  <div class="bar">
+    <div class="sg">
+      <label>Enhancement Mode</label>
+      <select id="mode-sel">
+        <option value="color">Color (Enhanced)</option>
+        <option value="bw">Black &amp; White</option>
+        <option value="original">Original Only</option>
+      </select>
+    </div>
+    <div class="sl-g">
+      <div class="sl-lbl">Brightness <span id="bright-val">0</span></div>
+      <input type="range" id="brightness" min="-100" max="100" value="0"/>
+    </div>
+    <div class="sl-g">
+      <div class="sl-lbl">Contrast <span id="contrast-val">1.0×</span></div>
+      <input type="range" id="contrast" min="0" max="40" value="10"/>
+    </div>
+    <div class="sg" style="gap:10px">
+      <label>Rotation</label>
+      <div class="rot-row">
+        <button class="rot-btn" onclick="rotateScan(-90)">↺ 90°</button>
+        <button class="rot-btn" onclick="rotateScan(90)">↻ 90°</button>
+        <button class="rot-btn" onclick="rotateScan(180)">180°</button>
+      </div>
+    </div>
+    <div class="sg" style="gap:10px">
+      <label>B&amp;W Mode</label>
+      <div class="toggle-row">
+        <div class="toggle" id="bw-toggle" onclick="toggleBW()"></div>
+        <span class="toggle-lbl" id="bw-lbl">Off</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toolbar -->
+  <div class="toolbar">
+    <button class="btn btn-rose" id="btn-scan" disabled onclick="runScan()">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      Scan Document
+    </button>
+    <button class="btn btn-ink" id="btn-reset" disabled onclick="resetAll()">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-4.95"/></svg>
+      Reset
+    </button>
+    <button class="btn btn-gold" id="btn-enhance" disabled onclick="reEnhance()">
+      ✦ Re-Enhance
+    </button>
+  </div>
+
+  <!-- Progress -->
+  <div class="prog-wrap" id="prog-wrap">
+    <div class="prog-steps">
+      <div class="prog-step" id="ps1">Detect Edges</div>
+      <div class="prog-step" id="ps2">Perspective Fix</div>
+      <div class="prog-step" id="ps3">Remove BG</div>
+      <div class="prog-step" id="ps4">Enhance</div>
+      <div class="prog-step" id="ps5">Done</div>
+    </div>
+    <div class="prog-track"><div class="prog-bar" id="prog-bar"></div></div>
+    <div class="prog-txt" id="prog-txt">Starting…</div>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats-row" id="stats-row" style="display:none">
+    <div class="stat"><div class="stat-lbl">Original Size</div><div class="stat-val" id="stat-orig">—</div></div>
+    <div class="stat"><div class="stat-lbl">Output Size</div><div class="stat-val" id="stat-out">—</div></div>
+    <div class="stat"><div class="stat-lbl">Detection</div><div class="stat-val" id="stat-det">—</div></div>
+    <div class="stat"><div class="stat-lbl">Process Time</div><div class="stat-val" id="stat-time">—</div></div>
+  </div>
+
+  <!-- Panels -->
+  <div class="panels">
+    <!-- Original -->
+    <div class="panel">
+      <div class="ph"><span class="ph-lbl">Original Photo</span><span class="ph-badge" id="badge-orig">Waiting</span></div>
+      <div class="pb" id="pb-orig" onclick="openLightbox('original')">
+        <div class="empty-st">
+          <div class="empty-ico"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21,15 16,10 5,21"/></svg></div>
+          <div class="empty-lbl">No image yet</div>
+        </div>
+      </div>
+      <div class="pf"><span class="pf-info" id="pf-orig-info">—</span></div>
+    </div>
+    <!-- Detection overlay -->
+    <div class="panel">
+      <div class="ph"><span class="ph-lbl">Edge Detection</span><span class="ph-badge" id="badge-det">Waiting</span></div>
+      <div class="pb" id="pb-det" onclick="openLightbox('detect')">
+        <div class="empty-st">
+          <div class="empty-ico"><svg viewBox="0 0 24 24"><polygon points="12,2 22,20 2,20"/></svg></div>
+          <div class="empty-lbl">Run scan to detect</div>
+        </div>
+      </div>
+      <div class="pf"><span class="pf-info" id="pf-det-info">—</span><button class="pf-dl" onclick="downloadCanvas('detect-canvas','detected.png')" id="dl-det" style="display:none">↓ Save</button></div>
+    </div>
+    <!-- Output -->
+    <div class="panel">
+      <div class="ph"><span class="ph-lbl">Scanned Output</span><span class="ph-badge" id="badge-out">Waiting</span></div>
+      <div class="pb" id="pb-out" onclick="openLightbox('output')">
+        <div class="empty-st">
+          <div class="empty-ico"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14,2 14,8 20,8"/></svg></div>
+          <div class="empty-lbl">Scanned doc appears here</div>
+        </div>
+      </div>
+      <div class="pf"><span class="pf-info" id="pf-out-info">—</span><button class="pf-dl" onclick="downloadCanvas('output-canvas','scanned.png')" id="dl-out" style="display:none">↓ Save PNG</button></div>
+    </div>
+  </div>
+
+  <!-- Download section -->
+  <div class="dl-sec" id="dl-sec" style="display:none">
+    <div class="sec-title">Export Scanned Document</div>
+    <div class="dl-grid">
+      <div class="dl-card" onclick="downloadCanvas('output-canvas','scanned_document.png')">
+        <div class="dl-ico" style="background:#EBF3FD"><svg viewBox="0 0 24 24" stroke="#1E5FA8"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21,15 16,10 5,21"/></svg></div>
+        <div class="dl-name">PNG</div>
+        <div class="dl-desc">Lossless quality</div>
+      </div>
+      <div class="dl-card" onclick="downloadJPEG()">
+        <div class="dl-ico" style="background:#EAF5EF"><svg viewBox="0 0 24 24" stroke="#2A6E54"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14,2 14,8 20,8"/></svg></div>
+        <div class="dl-name">JPEG</div>
+        <div class="dl-desc">Smaller file size</div>
+      </div>
+      <div class="dl-card" onclick="downloadPDF()">
+        <div class="dl-ico" style="background:#FDF2F4"><svg viewBox="0 0 24 24" stroke="#C0485C"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14,2 14,8 20,8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10,9 9,9 8,9"/></svg></div>
+        <div class="dl-name">PDF</div>
+        <div class="dl-desc">Print ready</div>
+      </div>
+      <div class="dl-card" onclick="copyToClipboard()">
+        <div class="dl-ico" style="background:#F8F4F2"><svg viewBox="0 0 24 24" stroke="#4A3040"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></div>
+        <div class="dl-name">Copy</div>
+        <div class="dl-desc">To clipboard</div>
+      </div>
+    </div>
+    <button class="dl-all" onclick="downloadAll()">↓ Download All Formats</button>
+  </div>
+
+  <!-- How to use -->
+  <div class="howto-sec">
+    <div class="sec-title">How It Works</div>
+    <div class="howto-steps">
+      <div class="howto-step">
+        <div class="step-ico"><svg viewBox="0 0 24 24"><polyline points="16 16 12 12 8 16"/><line x1="12" y1="12" x2="12" y2="21"/><path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"/></svg></div>
+        <div class="step-num">01</div>
+        <div class="step-title">Upload Photo</div>
+        <div class="step-desc">Take a photo of your document or drop any image file</div>
+      </div>
+      <div class="howto-step">
+        <div class="step-ico"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></div>
+        <div class="step-num">02</div>
+        <div class="step-title">Auto Detect</div>
+        <div class="step-desc">OpenCV finds document edges using Canny + contour detection</div>
+      </div>
+      <div class="howto-step">
+        <div class="step-ico"><svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg></div>
+        <div class="step-num">03</div>
+        <div class="step-title">Perspective Fix</div>
+        <div class="step-desc">Four-point transform corrects skew and tilt</div>
+      </div>
+      <div class="howto-step">
+        <div class="step-ico"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></div>
+        <div class="step-num">04</div>
+        <div class="step-title">Download</div>
+        <div class="step-desc">Save as PNG, JPEG, or PDF — all processing stays in your browser</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tips -->
+  <div class="tips-sec">
+    <div class="sec-title">Tips for Best Results</div>
+    <div class="tips-grid">
+      <div class="tip"><div class="tip-dot"><svg viewBox="0 0 10 10"><polyline points="2,5 4,7 8,3"/></svg></div>Place document on a dark contrasting background</div>
+      <div class="tip"><div class="tip-dot"><svg viewBox="0 0 10 10"><polyline points="2,5 4,7 8,3"/></svg></div>Ensure good lighting without harsh shadows</div>
+      <div class="tip"><div class="tip-dot"><svg viewBox="0 0 10 10"><polyline points="2,5 4,7 8,3"/></svg></div>Keep all four corners visible in the frame</div>
+      <div class="tip"><div class="tip-dot"><svg viewBox="0 0 10 10"><polyline points="2,5 4,7 8,3"/></svg></div>Use B&amp;W mode for cleaner text documents</div>
+      <div class="tip"><div class="tip-dot"><svg viewBox="0 0 10 10"><polyline points="2,5 4,7 8,3"/></svg></div>Try brightness / contrast sliders to fine-tune</div>
+      <div class="tip"><div class="tip-dot"><svg viewBox="0 0 10 10"><polyline points="2,5 4,7 8,3"/></svg></div>Use rotation buttons if the page came out sideways</div>
+    </div>
+  </div>
+
+</div><!-- /main -->
+
+<!-- Footer -->
+<footer>
+  <div class="f-logo">DocScanner Pro</div>
+  <p>100% browser-based · OpenCV.js · No data uploaded · © 2024</p>
+</footer>
+
+<!-- Lightbox -->
+<div class="lightbox" id="lightbox" onclick="closeLightbox()">
+  <button class="lb-close" onclick="closeLightbox()">✕ Close</button>
+  <img class="lb-img" id="lb-img" src="" alt=""/>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- Hidden canvases -->
+<canvas id="original-canvas" style="display:none"></canvas>
+<canvas id="detect-canvas" style="display:none"></canvas>
+<canvas id="output-canvas" style="display:none"></canvas>
+
+<script>
+/* ===== STATE ===== */
+let cvReady = false;
+let originalMat = null;
+let scannedMat = null;
+let rotationAngle = 0;
+let bwMode = false;
+
+/* ===== OPENCV READY ===== */
+function onOpenCvReady() {
+  cvReady = true;
+  document.getElementById('cv-loading').style.display = 'none';
+  showToast('Scanner engine ready ✓');
+}
+
+/* ===== DRAG & DROP ===== */
+const dropZone = document.getElementById('drop-zone');
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag'));
+dropZone.addEventListener('drop', e => { e.preventDefault(); dropZone.classList.remove('drag'); const f = e.dataTransfer.files[0]; if (f) loadFile(f); });
+document.getElementById('file-input').addEventListener('change', e => { if (e.target.files[0]) loadFile(e.target.files[0]); });
+
+/* ===== LOAD FILE ===== */
+function loadFile(file) {
+  if (!cvReady) { showToast('Engine still loading…'); return; }
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const img = new Image();
+    img.onload = () => {
+      const c = document.getElementById('original-canvas');
+      c.width = img.width; c.height = img.height;
+      c.getContext('2d').drawImage(img, 0, 0);
+      if (originalMat) originalMat.delete();
+      originalMat = cv.imread(c);
+      rotationAngle = 0;
+      showOriginal();
+      document.getElementById('btn-scan').disabled = false;
+      document.getElementById('btn-reset').disabled = false;
+      document.getElementById('stat-orig').textContent = img.width + '×' + img.height;
+      document.getElementById('pf-orig-info').textContent = img.width + ' × ' + img.height + ' px';
+      document.getElementById('badge-orig').textContent = file.name.slice(0,20);
+      document.getElementById('badge-orig').className = 'ph-badge ok';
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function showOriginal() {
+  const pb = document.getElementById('pb-orig');
+  const c = document.getElementById('original-canvas');
+  pb.innerHTML = '';
+  const img = new Image();
+  img.src = c.toDataURL();
+  img.style.maxWidth='100%'; img.style.maxHeight='100%'; img.style.objectFit='contain';
+  pb.appendChild(img);
+}
+
+/* ===== SCAN ===== */
+async function runScan() {
+  if (!cvReady || !originalMat) return;
+  const t0 = performance.now();
+  showProgress(true);
+  await sleep(30);
+
+  setStep(1);
+  setProgress(20, 'Detecting document edges…');
+  await sleep(80);
+
+  // Work on a copy
+  let src = originalMat.clone();
+
+  // Apply brightness/contrast first
+  const bright = parseInt(document.getElementById('brightness').value);
+  const cont = parseFloat(document.getElementById('contrast').value) / 10;
+  src.convertTo(src, -1, cont, bright);
+
+  // Detect contour
+  let corners = detectDocumentContour(src);
+
+  setStep(2);
+  setProgress(40, 'Applying perspective correction…');
+  await sleep(60);
+
+  let warped;
+  if (corners) {
+    warped = fourPointTransform(src, corners);
+    document.getElementById('stat-det').textContent = 'Found ✓';
+    document.getElementById('badge-det').textContent = 'Detected';
+    document.getElementById('badge-det').className = 'ph-badge ok';
+  } else {
+    warped = src.clone();
+    document.getElementById('stat-det').textContent = 'Fallback';
+    document.getElementById('badge-det').textContent = 'No corners';
+    document.getElementById('badge-det').className = 'ph-badge warn';
+  }
+
+  // Draw detection overlay
+  drawDetectionOverlay(src, corners);
+
+  setStep(3);
+  setProgress(60, 'Removing dark background…');
+  await sleep(60);
+
+  let cleaned = removeBlackBackground(warped);
+  warped.delete();
+
+  setStep(4);
+  setProgress(80, 'Enhancing image…');
+  await sleep(60);
+
+  let enhanced = enhanceDocument(cleaned, bwMode);
+  cleaned.delete();
+
+  // Rotation
+  if (rotationAngle !== 0) {
+    let rotated = rotateImage(enhanced, rotationAngle);
+    enhanced.delete();
+    enhanced = rotated;
+  }
+
+  src.delete();
+  if (scannedMat) scannedMat.delete();
+  scannedMat = enhanced;
+
+  setStep(5);
+  setProgress(100, 'Done!');
+  await sleep(100);
+
+  // Show output
+  const outC = document.getElementById('output-canvas');
+  cv.imshow(outC, scannedMat);
+  const pb = document.getElementById('pb-out');
+  pb.innerHTML = '';
+  const img = new Image();
+  img.src = outC.toDataURL();
+  img.style.maxWidth='100%'; img.style.maxHeight='100%'; img.style.objectFit='contain';
+  pb.appendChild(img);
+
+  const t1 = performance.now();
+  const elapsed = ((t1 - t0)/1000).toFixed(2) + 's';
+  document.getElementById('stat-time').textContent = elapsed;
+  document.getElementById('stat-out').textContent = scannedMat.cols + '×' + scannedMat.rows;
+  document.getElementById('pf-out-info').textContent = scannedMat.cols + ' × ' + scannedMat.rows + ' px';
+  document.getElementById('badge-out').textContent = 'Ready';
+  document.getElementById('badge-out').className = 'ph-badge ok';
+  document.getElementById('dl-out').style.display = 'inline-block';
+  document.getElementById('dl-det').style.display = 'inline-block';
+  document.getElementById('dl-sec').style.display = 'block';
+  document.getElementById('stats-row').style.display = 'grid';
+  document.getElementById('btn-enhance').disabled = false;
+
+  showProgress(false);
+  showToast('Document scanned successfully ✓');
+}
+
+/* ===== OPENCV FUNCTIONS ===== */
+function detectDocumentContour(src) {
+  let gray = new cv.Mat();
+  cv.cvtColor(src, gray, cv.COLOR_RGBA2GRAY);
+
+  let h = gray.rows, w = gray.cols;
+  let targetH = 500;
+  let ratio = h / targetH;
+  let resized = new cv.Mat();
+  if (ratio > 1) {
+    cv.resize(gray, resized, new cv.Size(Math.round(w/ratio), targetH));
+  } else { gray.copyTo(resized); ratio = 1; }
+
+  let blurred = new cv.Mat();
+  cv.GaussianBlur(resized, blurred, new cv.Size(5,5), 0);
+
+  let edged = new cv.Mat();
+  cv.Canny(blurred, edged, 50, 150);
+
+  let kernel = cv.getStructuringElement(cv.MORPH_RECT, new cv.Size(3,3));
+  let dilated = new cv.Mat();
+  cv.dilate(edged, dilated, kernel, new cv.Point(-1,-1), 2);
+
+  let contours = new cv.MatVector();
+  let hierarchy = new cv.Mat();
+  cv.findContours(dilated, contours, hierarchy, cv.RETR_EXTERNAL, cv.CHAIN_APPROX_SIMPLE);
+
+  let corners = null;
+  let imgArea = resized.rows * resized.cols;
+  let minArea = imgArea * 0.05;
+
+  // Sort by area desc
+  let areas = [];
+  for (let i = 0; i < contours.size(); i++) areas.push({i, a: cv.contourArea(contours.get(i))});
+  areas.sort((a,b) => b.a - a.a);
+
+  for (let {i, a} of areas.slice(0, 10)) {
+    if (a < minArea) continue;
+    let cnt = contours.get(i);
+    let peri = cv.arcLength(cnt, true);
+    let approx = new cv.Mat();
+    cv.approxPolyDP(cnt, approx, 0.02 * peri, true);
+    if (approx.rows === 4) {
+      // Scale back
+      corners = [];
+      for (let r = 0; r < 4; r++) {
+        corners.push({x: approx.data32S[r*2] * ratio, y: approx.data32S[r*2+1] * ratio});
+      }
+      approx.delete();
+      break;
+    }
+    approx.delete();
+  }
+
+  gray.delete(); resized.delete(); blurred.delete(); edged.delete(); kernel.delete(); dilated.delete(); contours.delete(); hierarchy.delete();
+  return corners;
+}
+
+function orderPoints(pts) {
+  // tl has the smallest x+y, br the largest; tr has the smallest y-x, bl the largest.
+  // Unlike sorting by x, this stays correct when the page is strongly rotated.
+  const by = f => [...pts].sort((a,b) => f(a) - f(b));
+  const sum = by(p => p.x + p.y), diff = by(p => p.y - p.x);
+  return [sum[0], diff[0], sum[3], diff[3]]; // tl, tr, br, bl
+}
+
+function fourPointTransform(src, pts) {
+  let [tl, tr, br, bl] = orderPoints(pts);
+
+  let widthA = Math.hypot(br.x-bl.x, br.y-bl.y);
+  let widthB = Math.hypot(tr.x-tl.x, tr.y-tl.y);
+  let maxW = Math.max(Math.round(widthA), Math.round(widthB));
+
+  let heightA = Math.hypot(tr.x-br.x, tr.y-br.y);
+  let heightB = Math.hypot(tl.x-bl.x, tl.y-bl.y);
+  let maxH = Math.max(Math.round(heightA), Math.round(heightB));
+
+  let srcPts = cv.matFromArray(4,1,cv.CV_32FC2, [tl.x,tl.y, tr.x,tr.y, br.x,br.y, bl.x,bl.y]);
+  let dstPts = cv.matFromArray(4,1,cv.CV_32FC2, [0,0, maxW-1,0, maxW-1,maxH-1, 0,maxH-1]);
+
+  let M = cv.getPerspectiveTransform(srcPts, dstPts);
+  let warped = new cv.Mat();
+  cv.warpPerspective(src, warped, M, new cv.Size(maxW, maxH), cv.INTER_CUBIC);
+
+  srcPts.delete(); dstPts.delete(); M.delete();
+  return warped;
+}
+
+function removeBlackBackground(src) {
+  let gray = new cv.Mat();
+  if (src.channels() > 1) cv.cvtColor(src, gray, cv.COLOR_RGBA2GRAY);
+  else src.copyTo(gray);
+
+  let mask = new cv.Mat();
+  cv.threshold(gray, mask, 50, 255, cv.THRESH_BINARY);
+
+  let kernel = cv.getStructuringElement(cv.MORPH_RECT, new cv.Size(3,3));
+  cv.dilate(mask, mask, kernel, new cv.Point(-1,-1), 2);
+
+  let result = new cv.Mat(src.rows, src.cols, src.type(), new cv.Scalar(255,255,255,255));
+  src.copyTo(result, mask);
+
+  gray.delete(); mask.delete(); kernel.delete();
+  return result;
+}
+
+function enhanceDocument(src, bwMode) {
+  let gray = new cv.Mat();
+  if (src.channels() > 1) cv.cvtColor(src, gray, cv.COLOR_RGBA2GRAY);
+  else src.copyTo(gray);
+
+  // CLAHE
+  let clahe = new cv.CLAHE(2.0, new cv.Size(8,8));
+  let enhanced = new cv.Mat();
+  clahe.apply(gray, enhanced);
+
+  // Bilateral
+  let denoised = new cv.Mat();
+  cv.bilateralFilter(enhanced, denoised, 9, 75, 75);
+  enhanced.delete();
+
+  if (bwMode) {
+    let bw = new cv.Mat();
+    cv.threshold(denoised, bw, 0, 255, cv.THRESH_BINARY + cv.THRESH_OTSU);
+    denoised.delete(); gray.delete(); clahe.delete();
+    return bw;
+  }
+
+  gray.delete(); clahe.delete();
+  return denoised;
+}
+
+function rotateImage(src, angle) {
+  let center = new cv.Point(src.cols/2, src.rows/2);
+  let M = cv.getRotationMatrix2D(center, -angle, 1.0);
+
+  // Compute new bounding box
+  let cos = Math.abs(M.data64F[0]);
+  let sin = Math.abs(M.data64F[1]);
+  let newW = Math.round(src.rows * sin + src.cols * cos);
+  let newH = Math.round(src.rows * cos + src.cols * sin);
+  M.data64F[2] += (newW/2) - center.x;
+  M.data64F[5] += (newH/2) - center.y;
+
+  let rotated = new cv.Mat();
+  cv.warpAffine(src, rotated, M, new cv.Size(newW, newH), cv.INTER_CUBIC, cv.BORDER_CONSTANT, new cv.Scalar(255,255,255,255));
+  M.delete();
+  return rotated;
+}
+
+function drawDetectionOverlay(src, corners) {
+  let vis = src.clone();
+  if (corners) {
+    let ordered = orderPoints(corners);
+    // Draw green polygon
+    for (let i = 0; i < 4; i++) {
+      let p1 = ordered[i], p2 = ordered[(i+1)%4];
+      cv.line(vis, new cv.Point(p1.x, p1.y), new cv.Point(p2.x, p2.y), new cv.Scalar(0,220,80,255), 4);
+    }
+    for (let p of ordered) {
+      cv.circle(vis, new cv.Point(p.x, p.y), 10, new cv.Scalar(192,72,92,255), -1);
+    }
+  }
+  const dc = document.getElementById('detect-canvas');
+  cv.imshow(dc, vis);
+  const pb = document.getElementById('pb-det');
+  pb.innerHTML = '';
+  const img = new Image();
+  img.src = dc.toDataURL();
+  img.style.maxWidth='100%'; img.style.maxHeight='100%'; img.style.objectFit='contain';
+  pb.appendChild(img);
+  vis.delete();
+}
+
+/* ===== ROTATION ===== */
+function rotateScan(deg) {
+  rotationAngle = (rotationAngle + deg) % 360;
+  if (scannedMat) {
+    let rotated = rotateImage(scannedMat, deg);
+    scannedMat.delete();
+    scannedMat = rotated;
+    const outC = document.getElementById('output-canvas');
+    cv.imshow(outC, scannedMat);
+    const pb = document.getElementById('pb-out');
+    pb.innerHTML = '';
+    const img = new Image();
+    img.src = outC.toDataURL();
+    img.style.maxWidth='100%'; img.style.maxHeight='100%'; img.style.objectFit='contain';
+    pb.appendChild(img);
+    showToast('Rotated ' + (deg > 0 ? '↻' : '↺') + ' ' + Math.abs(deg) + '°');
+  }
+}
+
+/* ===== BW TOGGLE ===== */
+function toggleBW() {
+  bwMode = !bwMode;
+  const t = document.getElementById('bw-toggle');
+  t.classList.toggle('on', bwMode);
+  document.getElementById('bw-lbl').textContent = bwMode ? 'On' : 'Off';
+  document.getElementById('mode-sel').value = bwMode ? 'bw' : 'color';
+}
+
+document.getElementById('mode-sel').addEventListener('change', e => {
+  bwMode = e.target.value === 'bw';
+  document.getElementById('bw-toggle').classList.toggle('on', bwMode);
+  document.getElementById('bw-lbl').textContent = bwMode ? 'On' : 'Off';
+});
+
+/* ===== SLIDERS ===== */
+document.getElementById('brightness').addEventListener('input', e => {
+  document.getElementById('bright-val').textContent = e.target.value;
+});
+document.getElementById('contrast').addEventListener('input', e => {
+  document.getElementById('contrast-val').textContent = (e.target.value/10).toFixed(1) + '×';
+});
+
+/* ===== RE-ENHANCE ===== */
+function reEnhance() { runScan(); }
+
+/* ===== RESET ===== */
+function resetAll() {
+  if (scannedMat) { scannedMat.delete(); scannedMat = null; }
+  if (originalMat) { originalMat.delete(); originalMat = null; }
+  rotationAngle = 0;
+  ['pb-orig','pb-det','pb-out'].forEach(id => {
+    document.getElementById(id).innerHTML = `<div class="empty-st"><div class="empty-ico"><svg viewBox="0 0 24 24" stroke="#F5B8C4" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/></svg></div><div class="empty-lbl">—</div></div>`;
+  });
+  document.getElementById('dl-sec').style.display='none';
+  document.getElementById('stats-row').style.display='none';
+  document.getElementById('btn-scan').disabled=true;
+  document.getElementById('btn-reset').disabled=true;
+  document.getElementById('btn-enhance').disabled=true;
+  document.getElementById('file-input').value='';
+  showProgress(false);
+  showToast('Reset complete');
+}
+
+/* ===== PROGRESS ===== */
+function showProgress(show) {
+  document.getElementById('prog-wrap').classList.toggle('show', show);
+  if (!show) {
+    document.querySelectorAll('.prog-step').forEach(s => { s.className='prog-step'; });
+    document.getElementById('prog-bar').style.width='0%';
+  }
+}
+function setProgress(pct, txt) {
+  document.getElementById('prog-bar').style.width = pct + '%';
+  document.getElementById('prog-txt').textContent = txt;
+}
+function setStep(n) {
+  for (let i=1; i<=5; i++) {
+    const el = document.getElementById('ps'+i);
+    if (i < n) el.className = 'prog-step done';
+    else if (i === n) el.className = 'prog-step active';
+    else el.className = 'prog-step';
+  }
+}
+
+/* ===== DOWNLOAD ===== */
+function downloadCanvas(canvasId, filename) {
+  const c = document.getElementById(canvasId);
+  if (!c.width) { showToast('Nothing to download yet'); return; }
+  const a = document.createElement('a');
+  a.download = filename;
+  a.href = c.toDataURL('image/png');
+  a.click();
+  showToast('PNG downloaded ✓');
+}
+function downloadJPEG() {
+  const c = document.getElementById('output-canvas');
+  if (!c.width) { showToast('Nothing to download yet'); return; }
+  const a = document.createElement('a');
+  a.download = 'scanned_document.jpg';
+  a.href = c.toDataURL('image/jpeg', 0.92);
+  a.click();
+  showToast('JPEG downloaded ✓');
+}
+function downloadPDF() {
+  const c = document.getElementById('output-canvas');
+  if (!c.width) { showToast('Nothing to download yet'); return; }
+  // Use jsPDF via CDN
+  const script = document.createElement('script');
+  script.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
+  script.onload = () => {
+    const { jsPDF } = window.jspdf;
+    const imgData = c.toDataURL('image/jpeg', 0.92);
+    const pdf = new jsPDF({ orientation: c.width > c.height ? 'landscape' : 'portrait', unit: 'px', format: [c.width, c.height] });
+    pdf.addImage(imgData, 'JPEG', 0, 0, c.width, c.height);
+    pdf.save('scanned_document.pdf');
+    showToast('PDF downloaded ✓');
+  };
+  document.head.appendChild(script);
+}
+async function copyToClipboard() {
+  const c = document.getElementById('output-canvas');
+  if (!c.width) { showToast('Nothing to copy'); return; }
+  c.toBlob(async blob => {
+    try {
+      await navigator.clipboard.write([new ClipboardItem({'image/png': blob})]);
+      showToast('Copied to clipboard ✓');
+    } catch { showToast('Copy not supported in this browser'); }
+  });
+}
+function downloadAll() {
+  downloadCanvas('output-canvas','scanned_document.png');
+  setTimeout(() => downloadJPEG(), 400);
+  setTimeout(() => downloadPDF(), 800);
+}
+
+/* ===== LIGHTBOX ===== */
+function openLightbox(which) {
+  let src;
+  if (which==='original') src = document.getElementById('original-canvas').toDataURL();
+  else if (which==='detect') src = document.getElementById('detect-canvas').toDataURL();
+  else src = document.getElementById('output-canvas').toDataURL();
+  if (!src || src==='data:,') return;
+  document.getElementById('lb-img').src = src;
+  document.getElementById('lightbox').classList.add('show');
+}
+function closeLightbox() { document.getElementById('lightbox').classList.remove('show'); }
+
+/* ===== TOAST ===== */
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+/* ===== UTILS ===== */
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+</script>
+</body>
+</html>
