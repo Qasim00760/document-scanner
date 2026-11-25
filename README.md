@@ -4,7 +4,7 @@ Turns a phone photo of a document into a flat, clean scan. The page outline is
 found automatically, the perspective is corrected, the desk around the page is
 removed, and the contrast is boosted for reading or printing.
 
-**Live demo:** https://qasimdocscan.netlify.app/
+**Live demo:** https://mq-document-scanner.netlify.app/
 
 The web app runs entirely in the browser with OpenCV.js, so images are never
 uploaded to a server. The same pipeline is also implemented in Python
