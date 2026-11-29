@@ -1,9 +1,24 @@
+# Python
 __pycache__/
 *.pyc
 .pytest_cache/
-venv/
 .venv/
+venv/
+
+# Environment files
 .env
-.DS_Store
+.env.*
+!.env.example
+
+# Node and build output
+node_modules/
+dist/
+build/
+
+# Outputs of the command line scanner
 /scanned*.png
 /outline*.png
+
+# OS
+.DS_Store
+Thumbs.db
